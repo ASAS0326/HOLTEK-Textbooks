@@ -50,6 +50,9 @@ CH8.Super_Smart_Racket/
 │   ├── EdgeImpulse.pinpon.11.0.0.pack    # 已訓練好的模型
 │   ├── EdgeImpulse.EI-SDK.1.95.14.pack
 │   └── edgeimpulse.clayer.yml
+├── pinpon_csv_by_label/          # 附帶資料集（Edge Impulse 專案 pinpon 匯出）
+│   ├── training/                 # BC、BP、BS、FC、FP、FS、NONE 各一個資料夾，共 791 個 CSV
+│   └── testing/                  # 同上，共 218 個 CSV
 ├── collect_training_data.py      # PC 端揮拍錄製腳本（與 CH4 相同）
 ├── index.html                    # Web Bluetooth 結果接收頁（與 CH4 相同）
 └── APK/                          # Android 接收 App 與 QR Code
@@ -77,13 +80,53 @@ CH8.Super_Smart_Racket/
 
 錄製腳本的按鍵、峰值對齊切割方式、參數與輸出檔案說明，請見 [CH4 README](../../../HT32F49395/project/ht32f49395_sk/examples/CH4.Super_Smart_Racket/README.md#步驟一收集揮拍資料)。兩章使用相同的感測器設定與格式，資料可以互通。
 
-> 想跳過錄製時，可以直接使用 CH4 附帶的揮拍資料集 `CH4.Super_Smart_Racket/recordings/`（1,227 個 CSV、7 個標籤），內容與數量說明見 [CH4 README 的附帶資料集](../../../HT32F49395/project/ht32f49395_sk/examples/CH4.Super_Smart_Racket/README.md#附帶資料集)。
+> 想跳過錄製時，可以直接使用本章附帶的揮拍資料集 `pinpon_csv_by_label/`，說明見下方 [附帶資料集](#附帶資料集)。
+
+## 附帶資料集
+
+`pinpon_csv_by_label/` 是訓練本章模型的 Edge Impulse 專案 `pinpon` 的完整資料匯出，用 CH4 的錄製腳本以相同感測器設定錄製，整理成每個樣本一個 CSV，並保留 Edge Impulse 上的 Training／Test 切分。
+
+### 概況
+
+| 項目 | 數值 |
+|---|---|
+| 錄製日期 | 2026-09-25 為主；`BC`、`FC` 另有 2026-09-28 的資料 |
+| 檔案數 | 1,009 個 CSV（約 4 MB）：Training 791、Test 218（約 78／22） |
+| 每個檔案 | 62 筆 × 6 軸（`Ax, Ay, Az`：g；`Gx, Gy, Gz`：dps），104 Hz（間隔 9.615 ms） |
+| 欄位 | `timestamp, Ax, Ay, Az, Gx, Gy, Gz`，`timestamp` 單位為 ms |
+| 檔名 | `<標籤>.<錄製時間>_<序號>.csv`，例如 `BC.20260925_151546_966674_37751.csv` |
+| 峰值位置 | 絕大多數樣本的合成角速度峰值在第 35 筆（從 0 起算），與 CH4 步驟一的切割規則一致 |
+| Edge Impulse 視窗數 | 每個 CSV 產生 3 個視窗，共 3,027 個 |
+
+### 各標籤數量
+
+| 標籤 | Training | Test | 合計 | 角速度峰值中位數 |
+|---|---|---|---|---|
+| `BC` 反手切 | 64 | 16 | 80 | 685 dps |
+| `BP` 反手拉 | 48 | 12 | 60 | 1,542 dps |
+| `BS` 反手拍 | 55 | 15 | 70 | 888 dps |
+| `FC` 正手切 | 64 | 16 | 80 | 503 dps |
+| `FP` 正手拉 | 46 | 29 | 75 | 1,067 dps |
+| `FS` 正手拍 | 53 | 14 | 67 | 1,222 dps |
+| `NONE` 非擊球 | 461 | 116 | 577 | 505 dps |
+| 合計 | 791 | 218 | 1,009 | |
+
+### 使用前要知道的事
+
+- `NONE` 約佔 57%（577／1,009），6 種擊球各 60～80 個
+- `FP` 的 Test 有 29 個，約佔該標籤的 39%，比例明顯偏高；Edge Impulse 的 Dataset split 會因此顯示警告，可在 Studio 中把部分 `FP` 移回 Training，或使用 **Perform train／test split** 重新切分
+- `FC`、`BC` 這兩種切球的峰值中位數（503／685 dps）與 `NONE`（505 dps）接近，是最容易和 `NONE` 混淆的類別，需要靠波形而不是力道區分
+- `NONE` 中有 98 個、擊球中有 6 個檔案的峰值不在第 35 筆，大多是回拉或兩段式動作，屬於正常現象
+- 資料集只附切好的 CSV，沒有 `_streams/` 原始串流，因此不能對它執行 `--recut` 或 `--extract-none`
+- CH4 附有另一份資料集 `pinpon2_csv_by_label/`（Edge Impulse 專案 `pinpon2`，1,006 個 CSV），兩份沒有重複的樣本、格式相同，可以合併上傳以增加資料量與多樣性，說明見 [CH4 README](../../../HT32F49395/project/ht32f49395_sk/examples/CH4.Super_Smart_Racket/README.md#附帶資料集)
 
 ## 步驟二：在 Edge Impulse 訓練模型
 
 設定與 CH4 相同：
 
-- 上傳 CSV（自己錄的，或 CH4 的 `recordings/`）、從檔名推斷標籤
+- 上傳 CSV、從檔名推斷標籤
+  - 使用附帶資料集：`pinpon_csv_by_label/training/` 選 **Training**、`testing/` 選 **Testing**，分兩次上傳以保留原本的切分
+  - 自己錄的資料：上傳 `recordings/` 內的 CSV，切分選自動
 - Window size **500 ms**、Window increase **40 ms**、Frequency 104 Hz
 - Processing block：**Raw data**；Learning block：Classification
 - **Deployment** 選擇 **CMSIS Pack**，並使用 **int8 量化** 模型
@@ -164,3 +207,4 @@ MTU ≥ 35 時一次送出完整封包；使用預設 MTU 的裝置則分段傳�
 | 編譯出現 `Use the int8 model with its embedded normalization.` | 匯出模型時改選 int8 量化版本 |
 | UART 看到 `SWING skipped: only ... samples since the stream started` | 感測器串流剛重新開始，緩衝不足一個視窗，稍等再揮拍 |
 | 錄製腳本收不到資料 | 確認 COM 埠與 115200 bps，且燒錄的是資料收集韌體 |
+| 上傳 CSV 出現 timestamp 相關錯誤 | 第一欄標題必須是 `timestamp`（單位 ms），且數值要等間隔遞增 |

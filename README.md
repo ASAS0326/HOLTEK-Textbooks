@@ -46,11 +46,11 @@ HOLTEK-Textbooks/
 
 | 章節 | 資料收集 | 推論 | 模型 Pack | PC 端 Python | 附帶資料集 |
 |---|---|---|---|---|---|
-| CH4 | `Data_collection/` | `Run_Classification/` | `pinpon2-cmsis-package-v1-impulse-#1/` | `collect_training_data.py` | `recordings/`（1,227 個揮拍 CSV） |
+| CH4 | `Data_collection/` | `Run_Classification/` | `pinpon2-cmsis-package-v1-impulse-#1/` | `collect_training_data.py` | `pinpon2_csv_by_label/`（1,006 個揮拍 CSV，已分 Training／Test） |
 | CH5 | `Data_collection/` | `Run_Classification/` | `baby_cry-cmsis-package-v5-impulse-#1/` | —（使用 Edge Impulse Data Forwarder） | `baby_cry-export/`（113 個 1 秒音訊） |
 | CH6 | `Data_collection/` | `Run_Classification/` | `holtek_image_classification-cmsis-package-v15-impulse-#1/` | `data_collection.py`、`run_classification.py` | — |
 | CH7 | `Data_collection/` | `Run_Classification/` | `t&h2-cmsis-package-v2-impulse-#1/` | `data_logger.py`、`data.py` | `data/`（約 59 小時溫溼度） |
-| CH8 | `Data_collection/` | `Run_Classification/` | `pinpon_model/` | `collect_training_data.py` | 可使用 CH4 的 `recordings/` |
+| CH8 | `Data_collection/` | `Run_Classification/` | `pinpon_model/` | `collect_training_data.py` | `pinpon_csv_by_label/`（1,009 個揮拍 CSV，已分 Training／Test） |
 | CH9 | `Data_collection/` | `Run_Classification/` | `baby_cry-cmsis-package-v5-impulse-#1/` | —（使用 Edge Impulse Data Forwarder） | `baby_cry-export/`（與 CH5 相同） |
 | CH10 | `Data_collection/` | `Run_Classification/` | `t&h2-cmsis-package-v2-impulse-#1/` | `data_logger.py`、`data.py` | `data/`（與 CH7 相同） |
 

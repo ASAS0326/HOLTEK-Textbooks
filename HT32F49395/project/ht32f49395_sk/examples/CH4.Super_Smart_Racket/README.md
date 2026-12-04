@@ -2,7 +2,7 @@
 
 用 LSM6DS3 六軸 IMU 記錄桌球揮拍動作，在 Edge Impulse 訓練 7 類揮拍分類模型，再部署回 HT32F49395 即時推論，並透過板上 BLE 模組把結果送到網頁或手機 App 顯示。
 
-本章附有一份實際錄製的揮拍資料集（`recordings/`，1,227 個 CSV），可以跳過資料收集直接訓練模型。
+本章附有訓練本章模型所用的揮拍資料集（`pinpon2_csv_by_label/`，1,006 個 CSV，已分好 Training／Test 與標籤），可以跳過資料收集直接訓練模型。
 
 ## 學習目標
 
@@ -52,9 +52,9 @@ CH4.Super_Smart_Racket/
 ├── pinpon2-cmsis-package-v1-impulse-#1/
 │   ├── EdgeImpulse.pinpon2.7.0.0.pack    # 已訓練好的模型
 │   └── EdgeImpulse.EI-SDK.1.95.14.pack   # Edge Impulse SDK
-├── recordings/                   # 附帶資料集（錄製腳本的輸出）
-│   ├── 20260926/                 # BP、BS、FP、FS、NONE
-│   └── 20260928/                 # BC、BP、BS、FC、FP、FS、NONE
+├── pinpon2_csv_by_label/         # 附帶資料集（Edge Impulse 專案 pinpon2 匯出）
+│   ├── training/                 # BC、BP、BS、FC、FP、FS、NONE 各一個資料夾，共 805 個 CSV
+│   └── testing/                  # 同上，共 201 個 CSV
 ├── collect_training_data.py      # PC 端揮拍錄製腳本
 ├── index.html                    # Web Bluetooth 結果接收頁
 └── APK/                          # Android 接收 App（app-release.apk）與 QR Code（apk.png）
@@ -76,10 +76,10 @@ CH4.Super_Smart_Racket/
 
 | 做法 | 適合情況 | 流程 |
 |---|---|---|
-| A. 使用附帶資料集 | 想先跑通整個流程，或手邊沒有球拍可以錄 | 看過 [附帶資料集](#附帶資料集) 後，直接到 [步驟二](#步驟二在-edge-impulse-訓練模型) 上傳 `recordings/` 內的 CSV |
+| A. 使用附帶資料集 | 想先跑通整個流程，或手邊沒有球拍可以錄 | 看過 [附帶資料集](#附帶資料集) 後，直接到 [步驟二](#步驟二在-edge-impulse-訓練模型) 上傳 `pinpon2_csv_by_label/` 內的 CSV |
 | B. 自己錄製資料 | 想用自己的揮拍習慣訓練 | 依序完成步驟一到步驟三 |
 
-兩種做法也可以混用：自己錄的 CSV 會存進同一個 `recordings/`（以錄製日期分資料夾），和附帶資料一起上傳即可。
+兩種做法也可以混用：自己錄的 CSV 會存在 `recordings/`（以錄製日期分資料夾），格式與附帶資料集相同，和附帶資料一起上傳即可。
 
 ## 步驟一：收集揮拍資料
 
@@ -146,49 +146,48 @@ python collect_training_data.py --port COM9 --label FS
 
 ## 附帶資料集
 
-`recordings/` 是用本章資料收集韌體與 `collect_training_data.py` 實際錄製的結果，格式與步驟一的輸出完全相同，可以直接上傳 Edge Impulse。
+`pinpon2_csv_by_label/` 是訓練本章模型的 Edge Impulse 專案 `pinpon2` 的完整資料匯出，原始資料由本章資料收集韌體與 `collect_training_data.py` 錄製，再整理成每個樣本一個 CSV，並保留 Edge Impulse 上的 Training／Test 切分。
 
 ### 概況
 
 | 項目 | 數值 |
 |---|---|
-| 錄製日期 | 2026-09-26、2026-09-28 兩天 |
-| 檔案數 | 1,227 個 CSV（約 5 MB） |
+| 錄製日期 | 2026-09-26（只有 `NONE`）、2026-09-28 |
+| 檔案數 | 1,006 個 CSV（約 4 MB）：Training 805、Test 201（約 80／20） |
 | 每個檔案 | 62 筆 × 6 軸（`Ax, Ay, Az`：g；`Gx, Gy, Gz`：dps），104 Hz（間隔 9.615 ms） |
-| 峰值位置 | 所有檔案的合成角速度峰值都在第 35 筆（從 0 起算），與步驟一的切割規則一致 |
-| Edge Impulse 視窗數 | 每個 CSV 產生 3 個視窗，共 3,681 個 |
+| 欄位 | `timestamp, Ax, Ay, Az, Gx, Gy, Gz`，`timestamp` 單位為 ms |
+| 檔名 | `<標籤>.<錄製時間>_<序號>.csv`，例如 `BC.20260928_130103_856432_9983.csv` |
+| 峰值位置 | 所有擊球樣本的合成角速度峰值都在第 35 筆（從 0 起算），與步驟一的切割規則一致 |
+| Edge Impulse 視窗數 | 每個 CSV 產生 3 個視窗，共 3,018 個 |
 
 ### 各標籤數量
 
-| 標籤 | 09-26 | 09-28 | 合計 | 角速度峰值中位數 |
+| 標籤 | Training | Test | 合計 | 角速度峰值中位數 |
 |---|---|---|---|---|
-| `BC` 反手切 | — | 91 | 91 | 1,053 dps |
-| `BP` 反手拉 | 61 | 50 | 111 | 1,239 dps |
-| `BS` 反手拍 | 60 | 50 | 110 | 917 dps |
-| `FC` 正手切 | — | 72 | 72 | 1,185 dps |
-| `FP` 正手拉 | 50 | 55 | 105 | 1,083 dps |
-| `FS` 正手拍 | 50 | 55 | 105 | 1,062 dps |
-| `NONE` 非擊球 | 332 | 301 | 633 | 501 dps |
-| 合計 | 553 | 674 | 1,227 | |
-
-`NONE` 的組成：
-
-| 日期 | 直接錄製 | `--extract-none` 回拉（`_return`） | `--extract-none` 其他動作（`_other`） |
-|---|---|---|---|
-| 09-26 | 150 | 132 | 50 |
-| 09-28 | 301 | — | — |
+| `BC` 反手切 | 69 | 22 | 91 | 1,053 dps |
+| `BP` 反手拉 | 39 | 11 | 50 | 1,321 dps |
+| `BS` 反手拍 | 39 | 11 | 50 | 973 dps |
+| `FC` 正手切 | 57 | 15 | 72 | 1,185 dps |
+| `FP` 正手拉 | 45 | 10 | 55 | 1,113 dps |
+| `FS` 正手拍 | 44 | 11 | 55 | 1,169 dps |
+| `NONE` 非擊球 | 512 | 121 | 633 | 501 dps |
+| 合計 | 805 | 201 | 1,006 | |
 
 ### 使用前要知道的事
 
-- `NONE` 約佔一半（633／1,227），6 種擊球各 72～111 個；`BC`、`FC` 只有 09-28 一天的資料，變化較少
-- `NONE` 的峰值中位數約 500 dps，明顯低於擊球動作（約 900～1,200 dps），但最大值仍到 1,604 dps，模型不能只靠力道判斷
-- 有 29 個檔案的加速度碰到 ±16 g 量程上限（`BP` 15 個、`FS` 6 個、`FC` 4 個、`FP` 3 個、`NONE` 1 個），屬於大力揮拍時的正常現象
+- `NONE` 約佔六成（633／1,006），6 種擊球各 50～91 個；擊球樣本全部來自 09-28 同一天，變化較少
+- `NONE` 的峰值中位數約 500 dps，明顯低於擊球動作（約 1,000～1,300 dps），但最大值仍到 1,604 dps，模型不能只靠力道判斷
+- `NONE` 中有 102 個檔案的峰值不在第 35 筆（例如擊球後的回拉片段），屬於正常現象
+- 有 31 個檔案的加速度接近 ±16 g 量程上限（`BP` 14 個、`FS` 7 個、`FC` 6 個、`FP` 3 個、`NONE` 1 個），屬於大力揮拍時的正常現象
 - 資料集只附切好的 CSV，沒有 `_streams/` 原始串流，因此不能對它執行 `--recut` 或 `--extract-none`
 - 資料只涵蓋錄製時的揮拍者與動作習慣；換人使用時辨識率可能下降，建議再錄一些自己的資料一起訓練
+- CH8 附有另一份資料集 `pinpon_csv_by_label/`（Edge Impulse 專案 `pinpon`，1,009 個 CSV），格式相同，兩份可以合併使用，說明見 [CH8 README](../../../../../HT32F67595/projects/CH8.Super_Smart_Racket/README.md#附帶資料集)
 
 ## 步驟二：在 Edge Impulse 訓練模型
 
-1. **Data acquisition → Upload data**：上傳所有 CSV，標籤選擇從檔名推斷（Infer from filename），並自動切分 Training／Test。使用附帶資料集時，選取 `recordings/` 底下所有日期資料夾內的 CSV
+1. **Data acquisition → Upload data**：上傳 CSV，標籤選擇從檔名推斷（Infer from filename）
+   - 使用附帶資料集：分兩次上傳以保留原本的切分。第一次選 `pinpon2_csv_by_label/training/` 底下所有 CSV，Upload into category 選 **Training**；第二次選 `testing/` 底下所有 CSV，選 **Testing**
+   - 自己錄的資料：選取 `recordings/` 底下所有日期資料夾內的 CSV，切分選自動（Automatically split）
 2. **Create impulse**：
    - Window size **500 ms**、Window increase **40 ms**（每個 CSV 產生 3 個視窗，峰值位置分別在 35／31／27）
    - Frequency 104 Hz
@@ -271,3 +270,4 @@ BM67C593 模組要等內部緩衝填滿才會轉送資料，因此每個封包�
 | 編譯出現 `expected pinpon2 deploy version 7` | 專案用到的模型 Pack 版本與程式不符，檢查 RTE 元件或修改 `static_assert` |
 | 網頁找不到裝置 | 接收頁只列出名稱以 `Super_Smart_Racket` 開頭的裝置，確認除錯 UART 顯示名稱設定成功 |
 | 用附帶資料集訓練，自己揮拍常被判成 `NONE` 或錯類別 | 資料集只涵蓋錄製時的揮拍習慣，用 `collect_training_data.py` 補錄自己的揮拍後一起重新訓練 |
+| 上傳 CSV 出現 timestamp 相關錯誤 | 第一欄標題必須是 `timestamp`（單位 ms），且數值要等間隔遞增 |
